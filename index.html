@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#fce8ed">
+<title>For Mauu ♡</title>
+<meta name="description" content="A little New Year surprise, just for Mauu.">
+<link rel="icon" href="assets/heart.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Dancing+Script:wght@600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"></div>
+<div id="ambient" aria-hidden="true"></div>
+
+<main class="app">
+  <section id="opening" class="screen active" aria-label="Open your surprise">
+    <div class="opening-card paper">
+      <div class="tape top"></div>
+      <div class="tape bottom"></div>
+      <p class="eyebrow">a new year, a little surprise</p>
+      <button id="begin" class="envelope-button" type="button" aria-label="For Mauu — tap to begin">
+        <span class="envelope" aria-hidden="true">
+          <span class="env-letter"><span>2026</span><i>♡</i></span>
+          <span class="env-back"></span>
+          <span class="env-flap"></span>
+          <span class="env-front"></span>
+          <span class="seal">♡</span>
+        </span>
+        <span class="for-title">For Mauu <span class="heart">♡</span></span>
+        <span class="dash">—</span>
+        <span class="begin-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" fill="currentColor"/></svg>tap to begin</span>
+      </button>
+      <p class="sound-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>turn your sound on</p>
+    </div>
+    <p class="from-line">made with love, by Praneet</p>
+  </section>
+
+  <section id="film" class="screen" aria-label="Our 2026 video">
+    <video id="recap" playsinline webkit-playsinline preload="auto" poster="assets/poster.jpg" disablepictureinpicture controlslist="nodownload">
+      <source src="assets/recap.mp4" type="video/mp4">
+    </video>
+    <div id="loading" class="loading" hidden><span></span><p>getting our memories ready…</p></div>
+    <button id="pause-layer" class="pause-layer" type="button" aria-label="Pause or resume video"></button>
+    <div id="paused" class="paused" hidden>paused<small>tap to continue</small></div>
+    <button id="skip" class="skip" type="button" hidden>skip →</button>
+    <div class="progress" aria-hidden="true"><div id="progress-bar"></div></div>
+    <div id="video-error" class="video-error paper" hidden>
+      <p>The video couldn't load right now.</p>
+      <button id="retry" class="primary" type="button">Try again</button>
+      <button id="error-continue" class="text-button" type="button">Continue to your message</button>
+    </div>
+  </section>
+
+  <section id="message" class="screen" aria-label="A message from Praneet">
+    <article class="message-card paper">
+      <div class="tape top"></div>
+      <p class="eyebrow">dear Mauu</p>
+      <div class="message-heart" aria-hidden="true">
+        <svg viewBox="0 0 64 60"><path d="M32 54C25 47 5 34 5 19 5 5 23 2 32 15 41 2 59 5 59 19c0 15-20 28-27 35Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+      </div>
+      <h1><span class="line l1">Keep noting your moments like this, Mauu <em>♡</em></span></h1>
+      <p class="message-second line l2">Here is a small gift<br>from my side.</p>
+      <div class="divider line l3"><span></span>♡<span></span></div>
+      <p class="message-small line l3">A little world for every memory<br>of 2027 and beyond.</p>
+      <p class="signature line l3">— Praneet</p>
+      <button id="continue" class="soft-button line l4" type="button">one more surprise <span>♡</span></button>
+    </article>
+  </section>
+
+  <section id="unwrapping" class="screen" aria-label="Opening your gift">
+    <p class="unwrap-title">and here's your gift…</p>
+    <div class="gift-wrap">
+      <div class="gift-glow"></div>
+      <div class="gift">
+        <div class="gift-light"></div>
+        <div class="gift-box"><span></span></div>
+        <div class="gift-lid">
+          <svg class="bow" viewBox="0 0 160 80" aria-hidden="true">
+            <path d="M80 65C55 15 18 0 17 30c-1 27 38 36 63 35Z" fill="#f7d9df" stroke="#a94d68" stroke-width="2"/>
+            <path d="M80 65c25-50 62-65 63-35 1 27-38 36-63 35Z" fill="#f7d9df" stroke="#a94d68" stroke-width="2"/>
+            <path d="M77 62C51 31 32 24 32 35c0 15 25 22 45 27Zm6 0c26-31 45-38 45-27 0 15-25 22-45 27Z" fill="#e9b3c0"/>
+            <ellipse cx="80" cy="61" rx="12" ry="13" fill="#fff4eb" stroke="#a94d68" stroke-width="2"/>
+          </svg>
+          <span></span>
+        </div>
+        <div class="gift-tag">for Mauu ♡</div>
+      </div>
+      <div id="burst" aria-hidden="true"></div>
+    </div>
+    <p class="unwrap-sub">made especially for you</p>
+  </section>
+
+  <section id="reveal" class="screen" aria-label="Mauu's World app">
+    <div class="reveal-inner">
+      <p class="eyebrow reveal-item r1">your very own little world</p>
+      <h1 class="app-name reveal-item r1">Mauu's World</h1>
+      <p class="app-sub reveal-item r2">every photo. every feeling. every little memory.</p>
+      <div class="phones">
+        <figure class="phone left"><img src="assets/welcome.jpg" alt="Mauu's World welcome screen" width="412" height="915"></figure>
+        <figure class="phone right"><img src="assets/calendar.jpg" alt="Mauu's World calendar" width="412" height="915"></figure>
+        <figure class="phone center"><img src="assets/day-page.jpg" alt="Mauu's World daily memories page" width="412" height="915"></figure>
+      </div>
+      <div class="download-area reveal-item r3">
+        <a id="download" class="primary download" href="https://github.com/praneetkamble/mauu-gift/releases/download/v1/Mauus-World.apk" download>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Download Mauu's World
+        </a>
+        <p class="install-note">If your phone asks, tap Allow / Install anyway.</p>
+        <p class="new-year">happy 2027, Mauu ♡</p>
+        <button id="replay" class="text-button" type="button">↺ watch our memories again</button>
+      </div>
+    </div>
+  </section>
+</main>
+<p id="announcer" class="sr-only" aria-live="polite"></p>
+<script src="app.js?v=1"></script>
+</body>
+</html>
