@@ -22,6 +22,7 @@
     });
     if (previous && previous !== next && !reduced && turn) {
       previous.classList.add('turning');
+      if (previous === $('message')) previous.scrollTop = window.scrollY;
       setTimeout(() => previous.classList.remove('turning'), 1100);
     }
     next.classList.remove('active');
@@ -111,7 +112,7 @@
     $('loading').hidden = true;
     $('paused').hidden = true;
     $('skip').hidden = true;
-    show('message', "Keep noting your moments like this, Mauu. Here is a small gift from my side.");
+    show('message', "Mauu, Thank you for tolerating me. My nonsense, my childish behaviour, my random moods… you've seen every version of me this year, and you still stayed. Thank you for forgiving me every single time, even when I was the one who messed up, and for still being so nice to me after all of it. I don't always say it, but I notice it. Every single time. Keep noting your moments like this, Mauu. Here is a small gift from my side.");
     startWriting();
   }
 
@@ -153,7 +154,7 @@
   const ink = [];
   const accessibleNote = document.createElement('span');
   accessibleNote.className = 'sr-only';
-  accessibleNote.textContent = "Keep noting your moments like this, Mauu. Here is a small gift from my side. Praneet";
+  accessibleNote.textContent = "Mauu, Thank you for tolerating me. My nonsense, my childish behaviour, my random moods… you've seen every version of me this year, and you still stayed. Thank you for forgiving me every single time, even when I was the one who messed up, and for still being so nice to me after all of it. I don't always say it, but I notice it. Every single time. Keep noting your moments like this, Mauu. Here is a small gift from my side. Praneet";
   note.prepend(accessibleNote);
   [...note.querySelectorAll(':scope > p')].forEach(p => {
     p.setAttribute('aria-hidden', 'true');
@@ -198,13 +199,22 @@
     $('message').classList.add('written');
     if (instant) $('message').classList.add('instant');
     $('continue').disabled = false;
-    if (current === $('message')) later(() => {
+    if (current === $('message')) {
+      if (!instant) {
+        // Show the photos and the way to continue once the note is finished.
+        const end = $('continue').getBoundingClientRect();
+        if (end.bottom > window.innerHeight) scrollNoteTo(document.documentElement.scrollHeight);
+      }
+      // Give her time to read the longer note before moving on automatically.
+      later(() => {
         messageAuto = true;
         try { unwrap(); } finally { messageAuto = false; }
-      }, 7500);
+      }, 45000);
+    }
   }
   function startWriting() {
     stopWriting();
+    manualScrollUntil = 0;
     const m = $('message');
     m.classList.remove('signing', 'drawing-heart', 'written', 'instant');
     m.classList.add('writing');
@@ -215,26 +225,65 @@
 
     let t = 450;
     let previousTop = null;
+    let previousParagraph = null;
+    const schedule = [];
     ink.forEach(item => {
-      if (!item.el) { t += 35 + Math.random() * 45; return; }
+      if (!item.el) {
+        t += 35;
+        return;
+      }
+      const paragraph = item.el.closest('p');
+      const long = paragraph.textContent.length > 90;
       const top = Math.round(item.el.parentElement.offsetTop);
-      if (previousTop !== null && Math.abs(top - previousTop) > 8) t += 230 + Math.random() * 110;
+      const newLine = previousTop !== null && Math.abs(top - previousTop) > 8;
+      if (newLine) t += long ? 65 + Math.random() * 35 : 140 + Math.random() * 60;
+      if (previousParagraph && paragraph !== previousParagraph) t += 180;
       previousTop = top;
+      previousParagraph = paragraph;
       const wide = /[mw]/i.test(item.ch);
       const narrow = /[ilt.,']/i.test(item.ch);
       const duration = (wide ? 105 : narrow ? 65 : 85) + Math.random() * 25;
+      schedule.push({item, at:t, duration:long ? 70 : duration, newLine});
+      t += (long ? 27 : 43) * (.8 + Math.random() * .4);
+      if (item.ch === ',') t += long ? 75 : 130;
+      if (item.ch === '.' || item.ch === '…') t += long ? 160 : 250;
+    });
+
+    // Keep the longer note between 15 and 20 seconds, including the signature.
+    const scale = 15000 / t;
+    schedule.forEach(({item, at, duration, newLine}) => {
       laterWrite(() => {
         item.el.style.setProperty('--ink-time', Math.round(duration) + 'ms');
         item.el.className = 'ink written-ink';
-      }, t);
-      t += duration * (.43 + Math.random() * .18);
-      if (item.ch === ',') t += 220 + Math.random() * 80;
-      if (item.ch === '.') t += 330 + Math.random() * 120;
+        if (newLine) followNote(item.el);
+      }, 300 + (at - 450) * scale);
     });
-    laterWrite(() => m.classList.add('signing'), t + 300);
+    t = 15000;
+    laterWrite(() => {
+      m.classList.add('signing');
+      followNote(m.querySelector('.signature'));
+    }, t + 300);
     laterWrite(() => m.classList.add('drawing-heart'), t + 1550);
-    laterWrite(() => completeWriting(false), t + 2250);
+    laterWrite(() => completeWriting(false), t + 2350);
   }
+
+  let manualScrollUntil = 0;
+  ['touchmove','wheel'].forEach(type => {
+    $('message').addEventListener(type, () => { manualScrollUntil = Date.now() + 2500; }, {passive:true});
+  });
+  function scrollNoteTo(top) {
+    if (current !== $('message') || Date.now() < manualScrollUntil) return;
+    const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    top = Math.min(max, Math.max(0, top));
+    if (top > window.scrollY + 2) window.scrollTo({top, behavior:reduced ? 'auto' : 'smooth'});
+  }
+  function followNote(el) {
+    if (!el || current !== $('message')) return;
+    const r = el.getBoundingClientRect();
+    const vh = window.innerHeight;
+    if (r.bottom > vh * .72) scrollNoteTo(window.scrollY + r.bottom - vh * .52);
+  }
+
   $('message').addEventListener('click', () => {
     if (writing && current === $('message')) completeWriting(true);
   });

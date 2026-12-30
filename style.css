@@ -1,4 +1,4 @@
-@font-face{font-family:"Hand";src:url("assets/hand.ttf?v=2") format("truetype");font-display:swap}
+@font-face{font-family:"Hand";src:url("assets/hand.ttf?v=6") format("truetype");font-display:swap}
 :root{--ink:#302c27;--ink-soft:#625a50;--accent:#2e4a78;--paper:#f4efe4}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--paper) url("assets/paper.jpg?v=2");-webkit-text-size-adjust:100%}
@@ -214,3 +214,21 @@ html.is-scratching,html.is-scratching body{overflow:hidden;overscroll-behavior:n
  #reveal .reveal-middle{gap:16px}
  #reveal .app-gallery{height:min(calc(100svh - 345px),500px,calc((100vw - 196px) * 2.2201));}
 }
+
+/* v6: longer handwritten note */
+#message.active{justify-content:flex-start;height:auto;max-height:none}
+#message.turning{justify-content:flex-start}
+#message > *{flex-shrink:0}
+#message .note{font-size:26px;line-height:1.42;transform:rotate(-.35deg)}
+#message .note p+p{margin-top:17px}
+#message .note .signature{margin-top:20px;font-size:29px}
+#message .note-photos{margin-top:32px}
+#message .open-link{margin-top:22px;margin-bottom:8px}
+@media(max-height:700px){
+ #message .note{font-size:23px;line-height:1.4}
+ #message .note p+p{margin-top:14px}
+ #message .note .signature{margin-top:16px;font-size:26px}
+ #message .note-photos{margin-top:26px}
+ #message .open-link{margin-top:16px}
+}
+#message .note > p:not(.signature){text-wrap:pretty}
