@@ -112,7 +112,7 @@
     $('loading').hidden = true;
     $('paused').hidden = true;
     $('skip').hidden = true;
-    show('message', "Mauu, Thank you for tolerating me, my nonsense and my childish behaviour. Thank you for forgiving me every single time, even when I was the one who messed up, and for still being so nice to me after all of it. I don't say it every single time, but I notice it. Keep noting your moments like this, Mauu. Here is a small gift from my side.");
+    show('message', "Mauu, Thank you for tolerating me, my nonsense and my childish behaviour. Thank you for forgiving me every single time, even when I was the one who messed up, and for still being so nice to me after all of it. Keep noting your moments like this, Mauu. Here is a small gift from my side.");
     startWriting();
   }
 
@@ -154,7 +154,7 @@
   const ink = [];
   const accessibleNote = document.createElement('span');
   accessibleNote.className = 'sr-only';
-  accessibleNote.textContent = "Mauu, Thank you for tolerating me, my nonsense and my childish behaviour. Thank you for forgiving me every single time, even when I was the one who messed up, and for still being so nice to me after all of it. I don't say it every single time, but I notice it. Keep noting your moments like this, Mauu. Here is a small gift from my side. Praneet";
+  accessibleNote.textContent = "Mauu, Thank you for tolerating me, my nonsense and my childish behaviour. Thank you for forgiving me every single time, even when I was the one who messed up, and for still being so nice to me after all of it. Keep noting your moments like this, Mauu. Here is a small gift from my side. Praneet";
   note.prepend(accessibleNote);
   [...note.querySelectorAll(':scope > p')].forEach(p => {
     p.setAttribute('aria-hidden', 'true');
