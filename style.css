@@ -152,3 +152,11 @@ img{display:block;max-width:100%}
  .gallery-nav{margin-bottom:9px}
  .gallery-side{padding-top:12px}
 }
+
+/* v3: no personal photos */
+#opening{justify-content:center}
+#opening .for-title{font-size:clamp(64px,19vw,96px);margin:0 0 28px}
+#opening .opening-bottom{justify-content:flex-start}
+#message{justify-content:center}
+#message .open-link{margin-top:48px}
+.reveal-middle{justify-content:center}
