@@ -9,12 +9,19 @@
 <title>For Mauu</title>
 <link rel="icon" href="data:,">
 <link rel="preload" href="assets/hand.ttf?v=2" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="preload" href="assets/p07.jpg?v=2" as="image">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <main class="app">
   <section id="opening" class="screen active" aria-label="For Mauu">
     <h1 class="hand for-title">for Mauu</h1>
+
+    <figure class="print opening-photo">
+      <img src="assets/p07.jpg?v=2" alt="Mauu and Praneet taking a selfie in a store" width="1200" height="1600">
+      <span class="photo-corner c1" aria-hidden="true"></span>
+      <span class="photo-corner c2" aria-hidden="true"></span>
+    </figure>
 
     <div class="opening-bottom">
       <div class="play-group">
@@ -24,6 +31,9 @@
         </button>
         <p class="sound-hint">sound on</p>
       </div>
+      <figure class="print small-photo">
+        <img src="assets/p02.jpg?v=2" alt="Mauu eating ice cream" width="1200" height="1600">
+      </figure>
     </div>
   </section>
 
@@ -52,6 +62,15 @@
       </p>
     </div>
 
+    <div class="note-photos">
+      <figure class="print note-photo-a">
+        <img src="assets/p13.jpg?v=2" alt="Praneet and Mauu at his birthday surprise" width="900" height="1600">
+      </figure>
+      <figure class="print note-photo-b">
+        <img src="assets/p10.jpg?v=2" alt="Mauu standing by the sea" width="782" height="1600">
+      </figure>
+    </div>
+
     <button id="continue" class="open-link" type="button">open it
       <svg viewBox="0 0 54 24" aria-hidden="true"><path d="M3 13c13-2 28 1 45-2M36 4c4 4 8 5 13 7-5 3-9 6-12 10"/></svg>
     </button>
@@ -66,6 +85,11 @@
         <img src="assets/day-page.jpg?v=2" alt="Mauu's World daily memories page" width="618" height="1372" loading="lazy">
         <img src="assets/calendar.jpg?v=2" alt="Mauu's World calendar" width="618" height="1372" loading="lazy">
         <img src="assets/welcome.jpg?v=2" alt="Mauu's World welcome screen" width="618" height="1372" loading="lazy">
+      </div>
+      <div class="gallery-side">
+        <figure class="print reveal-photo">
+          <img src="assets/p02.jpg?v=2" alt="Mauu eating ice cream" width="1200" height="1600">
+        </figure>
       </div>
     </div>
 
@@ -85,6 +109,6 @@
   </section>
 </main>
 <p id="announcer" class="sr-only" aria-live="polite"></p>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

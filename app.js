@@ -8,6 +8,8 @@
   let timers = [];
   let finished = false;
   let wakeLock = null;
+  let track = () => {};
+  let messageAuto = false;
 
   function later(fn, ms) { const id = setTimeout(fn, ms); timers.push(id); return id; }
   function clearTimers() { timers.forEach(clearTimeout); timers = []; }
@@ -26,6 +28,7 @@
     void next.offsetWidth;
     next.classList.add('active');
     current = next;
+    track('screen', {id});
     screens.forEach(s => { s.inert = s !== next; });
     window.scrollTo(0, 0);
     if (announcement) $('announcer').textContent = announcement;
@@ -79,7 +82,9 @@
     $('progress-bar').style.width = '0';
     if (video.error || video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) video.load();
     try { video.currentTime = 0; } catch (_) {}
+    track('video-start', {replay:current === $('reveal')});
     show('film', 'Playing our memories.');
+    track('video-reset');
     // Start playback directly inside the tap handler to allow sound on mobile.
     playVideo();
     keepAwake();
@@ -93,8 +98,12 @@
     }, 5000);
   }
 
-  function finishVideo() {
+  function finishVideo(event) {
     if (finished || current !== $('film')) return;
+    const target = event && event.target;
+    const reason = (event && event.type === 'ended') ? 'ended' :
+      (target === $('error-continue') ? 'error' : 'skipped');
+    track('video-end', {reason});
     finished = true;
     clearTimers();
     video.pause();
@@ -189,7 +198,10 @@
     $('message').classList.add('written');
     if (instant) $('message').classList.add('instant');
     $('continue').disabled = false;
-    if (current === $('message')) later(unwrap, 7500);
+    if (current === $('message')) later(() => {
+        messageAuto = true;
+        try { unwrap(); } finally { messageAuto = false; }
+      }, 7500);
   }
   function startWriting() {
     stopWriting();
@@ -372,6 +384,7 @@
     scratched = true;
     releaseScratch();
     reveal.classList.add('uncovered');
+    track('scratch');
     setRevealLocked(false);
     $('announcer').textContent = "Your gift is Mauu's World. Download the app below.";
     if (instant || reduced) {
@@ -560,4 +573,328 @@
       keepAwake();
     }
   });
+
+  // Lightweight visit notifications. ?me=1 permanently disables them on this device.
+  track = (() => {
+    const noop = () => {};
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const store = {
+        get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
+        set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+      };
+      if (params.get('me') === '1') store.set('mauu_me', '1');
+      if (params.get('me') === '1' || store.get('mauu_me') === '1') return noop;
+
+      const RELAY_URL = 'https://mauu-gift-relay.vercel.app';
+      const endpoint = RELAY_URL + '/api/t';
+      const prefix = params.get('test') === '1' ? '[test] ' : '';
+      const previousVisits = parseInt(store.get('mauu_visits') || '0', 10);
+      const visit = (Number.isFinite(previousVisits) && previousVisits > 0 ? previousVisits : 0) + 1;
+      store.set('mauu_visits', String(visit));
+      const id = Array.from({length:6}, () => Math.floor(Math.random() * 36).toString(36)).join('');
+      const ua = navigator.userAgent || '';
+      const device = /android/i.test(ua) ? 'Android' : /iphone|ipod/i.test(ua) ? 'iPhone' : 'desktop';
+
+      const times = {opening:0, video:0, message:0, scratch:0, app:0};
+      let screen = 'opening';
+      let hidden = document.visibilityState === 'hidden';
+      let last = performance.now();
+      let sent = 0;
+      let summaries = 0;
+      let downloaded = false;
+      let replays = 0;
+      let changed = true;
+      const sentTypes = new Set();
+      const LIMIT = 8;
+      let pageClosing = false;
+
+      const vid = {status:'not started', ranges:[], position:0, intervalStart:null, previous:0};
+      function addRange(a, b) {
+        if (!(b > a)) return;
+        vid.ranges.push([a, b]);
+        vid.ranges.sort((x, y) => x[0] - y[0]);
+        const merged = [];
+        vid.ranges.forEach(r => {
+          const p = merged[merged.length - 1];
+          if (p && r[0] <= p[1] + .05) p[1] = Math.max(p[1], r[1]);
+          else merged.push([r[0], r[1]]);
+        });
+        vid.ranges = merged;
+      }
+      function sampleVideo() {
+        if (screen !== 'video' || vid.status !== 'playing') return;
+        const t = video.currentTime || 0;
+        if (vid.intervalStart !== null) {
+          const wall = (performance.now() - vid.wall) / 1000;
+          const delta = t - vid.intervalStart;
+          if (delta > 0 && delta <= Math.max(1.5, wall * (video.playbackRate || 1) + 1)) {
+            addRange(vid.intervalStart, t);
+          }
+        }
+        vid.previous = t;
+        vid.position = t;
+        vid.intervalStart = (!video.paused && !video.seeking) ? t : null;
+        vid.wall = performance.now();
+      }
+      // Capture playback before a seek changes the position as far as possible.
+      ['playing','pause','timeupdate','seeked'].forEach(type => video.addEventListener(type, () => {
+        try {
+          if (screen !== 'video' || vid.status !== 'playing') return;
+          if (type === 'playing' || type === 'seeked') {
+            sampleVideo();
+            vid.intervalStart = video.currentTime || 0;
+            vid.wall = performance.now();
+          } else sampleVideo();
+        } catch (_) {}
+      }));
+      video.addEventListener('seeking', () => {
+        try {
+          if (screen !== 'video' || vid.status !== 'playing') return;
+          // timeupdate keeps previous position close; don't count a jump as watched.
+          vid.intervalStart = null;
+          vid.position = video.currentTime || 0;
+        } catch (_) {}
+      });
+
+      function watched() {
+        return vid.ranges.reduce((sum, r) => sum + r[1] - r[0], 0);
+      }
+      function percent() {
+        const d = video.duration;
+        if (!Number.isFinite(d) || d <= 0) return 0;
+        const value = Math.min(100, Math.round(watched() / d * 100));
+        return vid.status === 'ended' && value >= 95 ? 100 : value;
+      }
+      function fmt(ms) {
+        const s = Math.max(0, Math.round(ms / 1000));
+        if (s < 60) return s + 's';
+        return Math.floor(s / 60) + 'm' + String(s % 60).padStart(2, '0') + 's';
+      }
+      function tick() {
+        const now = performance.now();
+        if (!hidden) {
+          const delta = Math.max(0, now - last);
+          times[screen] += delta;
+          if (delta > 0) changed = true;
+        }
+        last = now;
+      }
+      function videoDetails() {
+        const secs = vid.status === 'ended' && Number.isFinite(video.duration)
+          ? Math.max(watched(), Math.min(video.duration, watched()))
+          : watched();
+        return 'watched ' + Math.round(secs) + 's (' + percent() + '%)';
+      }
+      let screenTimeBase = 0;
+
+      function send(type, title, body, tags, unload = false) {
+        try {
+          if (sent >= LIMIT) return;
+          const firstDownload = type === 'download' && !sentTypes.has('download');
+          if (type !== 'summary' && sentTypes.has(type)) {
+            // Send a replay's outcome only if there is spare room for other events and a summary.
+            if (type !== 'video') return;
+            const free = LIMIT - sent - (downloadedSent() ? 0 : 1) - 1;
+            if (free < 1) return;
+          }
+          if (!firstDownload) {
+            const reserveDownload = downloadedSent() ? 0 : 1;
+            const reserveSummary = type === 'summary' ? 0 : 1;
+            if (sent + 1 + reserveDownload + reserveSummary > LIMIT) return;
+          }
+          if (type === 'summary') {
+            // Leave room for the remaining main events when she only briefly switches away.
+            if (summaries >= 2 && remainingMainEvents() > 0) {
+              const free = LIMIT - sent - (downloadedSent() ? 0 : 1);
+              if (free <= remainingMainEvents()) return;
+            }
+          }
+          sent++;
+          if (type === 'summary') summaries++;
+          else sentTypes.add(type);
+          const text = prefix + body + ' · id ' + id;
+          const payload = JSON.stringify({
+            title:prefix + title,
+            message:text,
+            tags:tags ? tags.split(',') : [],
+            priority:type === 'download' ? 4 : 3
+          });
+
+          const beacon = () => {
+            try {
+              return !!(navigator.sendBeacon && navigator.sendBeacon(endpoint, payload));
+            } catch (_) { return false; }
+          };
+          // On an actual page unload, a beacon avoids the CORS preflight.
+          if (unload && pageClosing && beacon()) return;
+          try {
+            const request = fetch(endpoint, {
+              method:'POST',
+              body:payload,
+              keepalive:true,
+              headers:{'Content-Type':'text/plain;charset=UTF-8'},
+              credentials:'omit'
+            });
+            request.then(response => {
+              // Don't retry rejected or rate-limited requests.
+              if (response.status >= 500) beacon();
+            }).catch(() => beacon());
+          } catch (_) {
+            beacon();
+          }
+        } catch (_) {}
+      }
+      function downloadedSent() { return sentTypes.has('download'); }
+      function remainingMainEvents() {
+        let n = 0;
+        if (screen === 'opening') n += 3;
+        else if (screen === 'video') n += 3;
+        else if (screen === 'message') n += 2;
+        else if (screen === 'scratch') n += 1;
+        return n;
+      }
+
+      function change(next) {
+        tick();
+        const previous = screen;
+        const spent = times[previous] - screenTimeBase;
+        if (previous === 'video') sampleVideo();
+        screen = next;
+        screenTimeBase = times[next];
+        changed = true;
+        return {previous, spent};
+      }
+
+      function summary() {
+        tick();
+        sampleVideo();
+        if (!changed) return;
+        changed = false;
+        let text = 'Visit #' + visit + ' summary: opening ' + fmt(times.opening) +
+          ' · video ' + fmt(times.video) + ' (watched ' + percent() + '%)' +
+          ' · message ' + fmt(times.message) +
+          ' · scratch ' + fmt(times.scratch) +
+          ' · app page ' + fmt(times.app) +
+          ' · downloaded: ' + (downloaded ? 'yes' : 'no') +
+          ' · total ' + fmt(Object.keys(times).reduce((n, k) => n + times[k], 0));
+        if (replays) text += ' · replays: ' + replays;
+        send('summary', 'Mauu gift - visit summary', text, 'bar_chart', true);
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        try {
+          if (document.visibilityState === 'hidden') {
+            if (!hidden) {
+              summary();
+              hidden = true;
+              last = performance.now();
+            }
+          } else if (hidden) {
+            hidden = false;
+            last = performance.now();
+          }
+        } catch (_) {}
+      });
+      window.addEventListener('pagehide', () => {
+        try {
+          pageClosing = true;
+          summary();
+          hidden = true;
+          last = performance.now();
+        } catch (_) {}
+      });
+      window.addEventListener('pageshow', e => {
+        try {
+          pageClosing = false;
+          if (e.persisted && document.visibilityState === 'visible') {
+            hidden = false;
+            last = performance.now();
+          }
+        } catch (_) {}
+      });
+      $('download').addEventListener('click', () => {
+        try {
+          tick();
+          downloaded = true;
+          changed = true;
+          send('download', 'Mauu gift - download tapped',
+            'Mauu tapped Download the app · visit #' + visit + ' · app page ' + fmt(times.app - screenTimeBase),
+            'arrow_down');
+        } catch (_) {}
+      });
+
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      let zone = '';
+      try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) {}
+      const local = now.getFullYear() + '-' + pad(now.getMonth()+1) + '-' + pad(now.getDate()) + ' ' +
+        pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+      send('open', 'Mauu opened the gift',
+        '💌 Mauu opened the gift · ' + local + (zone ? ' (' + zone + ')' : '') +
+        ' · ' + device + ' · visit #' + visit,
+        'love_letter');
+
+      return (event, data = {}) => {
+        try {
+          if (event === 'screen') {
+            const next = data.id === 'film' ? 'video' : data.id === 'reveal' ? 'scratch' : data.id;
+            if (!(next in times)) return;
+            const {previous, spent} = change(next);
+            if (previous === 'video') {
+              const again = replays ? ' · replay #' + replays : '';
+              if (vid.status === 'ended') {
+                send('video', 'Mauu gift - video finished',
+                  'Mauu watched the video to the end · video ' + fmt(spent) + ' · ' + videoDetails() + again + ' · visit #' + visit,
+                  'movie_camera');
+              } else if (vid.status === 'skipped') {
+                send('video', 'Mauu gift - video skipped',
+                  'Mauu skipped the video at ' + fmt(vid.position * 1000) + ' · video ' + fmt(spent) + ' · ' + videoDetails() + again + ' · visit #' + visit,
+                  'fast_forward');
+              } else if (vid.status === 'error') {
+                send('video', 'Mauu gift - video error',
+                  'Mauu continued after a video error at ' + fmt(vid.position * 1000) + ' · video ' + fmt(spent) + ' · ' + videoDetails() + again + ' · visit #' + visit,
+                  'warning');
+              }
+            } else if (previous === 'message') {
+              send('message', 'Mauu gift - message read',
+                'Mauu read the message · message ' + fmt(spent) + ' (' + (messageAuto ? 'continued automatically' : 'tapped open it') + ') · visit #' + visit,
+                'envelope');
+            }
+          } else if (event === 'video-start') {
+            if (data.replay) {
+              replays++;
+              send('replay', 'Mauu gift - watch again',
+                'Mauu tapped watch again · replay #' + replays + ' · app page ' + fmt(times.app - screenTimeBase) + ' · visit #' + visit,
+                'repeat');
+            }
+          } else if (event === 'video-end') {
+            if (screen === 'video') {
+              sampleVideo();
+              vid.position = video.currentTime || 0;
+              vid.status = data.reason;
+              vid.intervalStart = null;
+            }
+          } else if (event === 'video-reset') {
+            vid.status = 'playing';
+            vid.ranges = [];
+            vid.position = 0;
+            vid.previous = 0;
+            vid.intervalStart = null;
+            vid.wall = performance.now();
+          } else if (event === 'scratch') {
+            if (screen === 'scratch') {
+              const {spent} = change('app');
+              send('scratch', 'Mauu gift - scratch card done',
+                'Mauu finished the scratch card · scratch ' + fmt(spent) + ' · visit #' + visit,
+                'gift');
+            }
+          }
+        } catch (_) {}
+      };
+    } catch (_) {
+      return noop;
+    }
+  })();
+
 })();

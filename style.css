@@ -153,14 +153,6 @@ img{display:block;max-width:100%}
  .gallery-side{padding-top:12px}
 }
 
-/* v3: no personal photos */
-#opening{justify-content:center}
-#opening .for-title{font-size:clamp(64px,19vw,96px);margin:0 0 28px}
-#opening .opening-bottom{justify-content:flex-start}
-#message{justify-content:center}
-#message .open-link{margin-top:48px}
-.reveal-middle{justify-content:center}
-
 /* v4: handwritten note and scratch card */
 .word{display:inline-block;white-space:nowrap}
 .ink{display:inline-block;white-space:pre;vertical-align:baseline}
@@ -211,4 +203,14 @@ html.is-scratching,html.is-scratching body{overflow:hidden;overscroll-behavior:n
 @media(max-width:370px){.scratch-card{left:11px;right:11px}}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
+/* v5: restored photos */
+#message .note-photos .print{transition:opacity .6s ease,visibility 0s}
+#message .note-photos .note-photo-b{transition-delay:.15s}
+#message.writing .note-photos .print{opacity:0;visibility:hidden;transition:none}
+#message.written.instant .note-photos .print{transition-delay:0s}
+@media(min-height:701px) and (max-width:440px){
+ #reveal .reveal-middle{gap:16px}
+ #reveal .app-gallery{height:min(calc(100svh - 345px),500px,calc((100vw - 196px) * 2.2201));}
 }
