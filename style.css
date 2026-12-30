@@ -160,3 +160,55 @@ img{display:block;max-width:100%}
 #message{justify-content:center}
 #message .open-link{margin-top:48px}
 .reveal-middle{justify-content:center}
+
+/* v4: handwritten note and scratch card */
+.word{display:inline-block;white-space:nowrap}
+.ink{display:inline-block;white-space:pre;vertical-align:baseline}
+#message .ink.unwritten{opacity:0}
+#message .ink.written-ink{animation:inkReveal var(--ink-time,90ms) ease-out both}
+@keyframes inkReveal{
+ 0%{opacity:0;clip-path:inset(-35% 105% -35% -15%)}
+ 20%{opacity:.85}
+ 100%{opacity:1;clip-path:inset(-35% -20% -35% -15%)}
+}
+.signature-name{display:block;width:3.65em;height:auto;overflow:visible;fill:currentColor;stroke:currentColor;stroke-width:0;stroke-linecap:round;stroke-linejoin:round}
+#message.writing .signature-name path{fill-opacity:0;stroke-width:35;stroke-dasharray:1;stroke-dashoffset:1}
+#message.writing.signing .signature-name path{animation:signInk 1.2s ease-in-out both}
+#message .signature-name path:nth-child(2){animation-delay:.12s!important}
+#message .signature-name path:nth-child(3){animation-delay:.26s!important}
+#message .signature-name path:nth-child(4){animation-delay:.39s!important}
+#message .signature-name path:nth-child(5){animation-delay:.52s!important}
+#message .signature-name path:nth-child(6){animation-delay:.64s!important}
+#message .signature-name path:nth-child(7){animation-delay:.75s!important}
+@keyframes signInk{
+ 0%{stroke-dashoffset:1;fill-opacity:0;stroke-opacity:1}
+ 32%{stroke-dashoffset:0;fill-opacity:.15;stroke-opacity:1}
+ 38%,100%{stroke-dashoffset:0;fill-opacity:1;stroke-opacity:0}
+}
+#message.writing .pen-heart path{stroke-dasharray:1;stroke-dashoffset:1}
+#message.writing.drawing-heart .pen-heart path{animation:heartInk .62s ease-in-out both}
+@keyframes heartInk{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+#message .open-link{transition:opacity .45s ease,visibility 0s}
+#message.writing .open-link{visibility:hidden;opacity:0;pointer-events:none;transition:none}
+#message.instant .signature-name path,#message.instant .pen-heart path{animation:none!important}
+
+.scratch-card{position:absolute;z-index:4;top:calc(14px + env(safe-area-inset-top));right:14px;bottom:calc(12px + env(safe-area-inset-bottom));left:14px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;transition:opacity .6s ease}
+.scratch-card::after{content:"";position:absolute;inset:0;border:1px solid rgba(75,70,60,.45);pointer-events:none}
+#scratch{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;overscroll-behavior:none}
+.scratch-card.cleared{opacity:0}
+html.is-scratching,html.is-scratching body{overflow:hidden;overscroll-behavior:none;touch-action:none}
+
+#reveal.uncovered > :not(.scratch-card){animation:uncoverItem .65s cubic-bezier(.2,.7,.3,1) both}
+#reveal.uncovered > .app-sub{animation-delay:.04s}
+#reveal.uncovered > .reveal-middle{animation-delay:.08s}
+#reveal.uncovered > .gallery-nav{animation-delay:.13s}
+#reveal.uncovered > .download-area{animation-delay:.18s}
+@keyframes uncoverItem{from{transform:translateY(8px);opacity:.45}to{transform:none;opacity:1}}
+
+@media(max-height:700px){
+ .scratch-card{top:calc(8px + env(safe-area-inset-top));bottom:calc(8px + env(safe-area-inset-bottom))}
+}
+@media(max-width:370px){.scratch-card{left:11px;right:11px}}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
