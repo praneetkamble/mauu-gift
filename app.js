@@ -12,15 +12,15 @@
   function later(fn, ms) { const id = setTimeout(fn, ms); timers.push(id); return id; }
   function clearTimers() { timers.forEach(clearTimeout); timers = []; }
 
-  function show(id, announcement = '') {
+  function show(id, announcement = '', turn = false) {
     const next = $(id);
     const previous = current;
     screens.forEach(s => {
-      if (s !== next) s.classList.remove('active', 'leaving');
+      if (s !== next) s.classList.remove('active', 'turning');
     });
-    if (previous && previous !== next && !reduced) {
-      previous.classList.add('leaving');
-      setTimeout(() => previous.classList.remove('leaving'), 460);
+    if (previous && previous !== next && !reduced && turn) {
+      previous.classList.add('turning');
+      setTimeout(() => previous.classList.remove('turning'), 1100);
     }
     next.classList.remove('active');
     void next.offsetWidth;
@@ -36,30 +36,6 @@
   }
   screens.forEach(s => { s.inert = s !== current; });
   screens.forEach(s => s.style.outline = 'none');
-
-  const ambient = $('ambient');
-  for (let i = 0; i < 14; i++) {
-    const s = document.createElement('span');
-    s.textContent = i % 4 === 0 ? '✧' : (i % 2 ? '♡' : '♥');
-    s.style.left = ((i * 37 + 7) % 100) + '%';
-    s.style.fontSize = (12 + (i * 7) % 19) + 'px';
-    s.style.setProperty('--duration', (13 + (i * 3) % 12) + 's');
-    s.style.setProperty('--delay', (-i * 1.7) + 's');
-    ambient.appendChild(s);
-  }
-  const colors = ['#8a3550','#cf8196','#e7a8b5','#cba76e','#b7a0c6'];
-  for (let i = 0; i < 24; i++) {
-    const s = document.createElement('span');
-    const angle = (i / 24) * Math.PI * 2;
-    const distance = 100 + (i % 5) * 28;
-    s.textContent = i % 3 === 0 ? '✧' : (i % 2 ? '♥' : '♡');
-    s.style.setProperty('--x', Math.cos(angle) * distance + 'px');
-    s.style.setProperty('--y', Math.sin(angle) * distance - 40 + 'px');
-    s.style.setProperty('--r', ((i % 7) - 3) * 18 + 'deg');
-    s.style.setProperty('--s', (13 + (i % 4) * 6) + 'px');
-    s.style.setProperty('--c', colors[i % colors.length]);
-    $('burst').appendChild(s);
-  }
 
   async function keepAwake() {
     try {
@@ -101,7 +77,7 @@
     $('video-error').hidden = true;
     $('loading').hidden = true;
     $('progress-bar').style.width = '0';
-    if (video.error) video.load();
+    if (video.error || video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) video.load();
     try { video.currentTime = 0; } catch (_) {}
     show('film', 'Playing our memories.');
     // Start playback directly inside the tap handler to allow sound on mobile.
@@ -130,20 +106,33 @@
     later(unwrap, 7500);
   }
 
-  let unwrapping = false;
   function unwrap() {
     if (current !== $('message')) return;
     clearTimers();
-    show('unwrapping');
-    // Restart CSS animations on replay.
-    const gift = $('unwrapping').querySelector('.gift');
-    gift.style.animation = 'none';
-    void gift.offsetWidth;
-    gift.style.animation = '';
-    later(() => {
-      show('reveal', "Your gift is Mauu's World. Download the app below.");
-    }, reduced ? 1200 : 2650);
+    show('reveal', "Your gift is Mauu's World. Download the app below.", true);
   }
+
+  const gallery = $('app-gallery');
+  const shots = [...gallery.querySelectorAll('img')];
+  let shot = 0;
+  function updateGallery() {
+    if (!gallery.clientWidth) return;
+    shot = Math.max(0, Math.min(shots.length - 1, Math.round(gallery.scrollLeft / gallery.clientWidth)));
+    $('shot-count').textContent = (shot + 1) + ' / ' + shots.length;
+    $('prev-shot').disabled = shot === 0;
+    $('next-shot').disabled = shot === shots.length - 1;
+  }
+  function goShot(i) {
+    i = Math.max(0, Math.min(shots.length - 1, i));
+    gallery.scrollTo({left:i * gallery.clientWidth, behavior:reduced ? 'auto' : 'smooth'});
+  }
+  gallery.addEventListener('scroll', updateGallery, {passive:true});
+  $('prev-shot').addEventListener('click', () => goShot(shot - 1));
+  $('next-shot').addEventListener('click', () => goShot(shot + 1));
+  gallery.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); goShot(shot + 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); goShot(shot - 1); }
+  });
 
   $('begin').addEventListener('click', begin);
   $('skip').addEventListener('click', finishVideo);
